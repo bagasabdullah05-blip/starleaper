@@ -7,7 +7,7 @@ const LINKS = [
   { href: "/id", label: "ID Pemain" },
   { href: "/build", label: "Build" },
   { href: "/damage", label: "Damage" },
-  { href: "/tier", label: "Tier" },
+  { href: "/buffer", label: "Buffer" },
   { href: "/banding", label: "Banding" },
   { href: "/koleksi", label: "Koleksi" },
 ];

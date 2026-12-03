@@ -171,9 +171,10 @@ export function DamageRanking({ rows }: { rows: DamageRow[] }) {
         Potensi damage = ATK/MATK level maks (stat dasar ★6 + pohon penuh + senjata grade S) ×
         Power skill tertinggi, tanpa buff situasional, pasif karakter, atau defense musuh.
         Rentang min–maks memakai varians resmi bila ada di datamine (mis. Gamble 25–175%,
-        Mischief 50–150%); skill lain memakai perkiraan 90–110%. Kelemahan +50% dan resistensi
-        −25% bisa disimulasikan di tab Damage tiap karakter. Formula resmi ATK vs DEF tidak
-        dipublikasikan, jadi ini peringkat potensi, bukan hasil hit final.
+        Mischief 50–150%); skill lain memakai perkiraan komunitas 95–105% (kalkulator damage
+        gamesimu.jp), bukan angka resmi. Kelemahan +50% dan resistensi −25% bisa disimulasikan
+        di tab Damage tiap karakter. Formula resmi ATK vs DEF tidak dipublikasikan, jadi ini
+        peringkat potensi, bukan hasil hit final.
       </p>
     </div>
   );

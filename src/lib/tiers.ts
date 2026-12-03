@@ -17,25 +17,24 @@ const characters = charactersRaw as GameCharacter[];
 
 export type BuffSource = "leader" | "skill" | "trait" | "training";
 
-export type BuffContribution = {
+export type BuffDetail = {
   source: BuffSource;
   sourceName: string;
-  score: number;
-  value: number;
-  stage?: number;
   stats: string[];
-  scope: number;
+  value?: number;
+  stage?: number;
+  stages?: number[];
+  target: string;
+  trigger?: string;
+  uses?: string;
   text: string;
 };
 
 export type BufferEntry = {
   character: GameCharacter;
   heroId: string;
-  score: number;
-  contributions: BuffContribution[];
+  details: BuffDetail[];
 };
-
-const STAGE_PERCENT = [0, 7, 15, 22, 28, 35];
 
 const JAPANESE_LINES: Record<string, string> = {
   "指定属性の味方の攻撃力が20%上昇":
@@ -58,72 +57,46 @@ function lineText(line: Any): string {
   return String(line?.t ?? "").replace("%s", String(last));
 }
 
-function stagePercent(stage: number): number {
-  const i = Math.max(0, Math.min(5, Math.round(stage)));
-  return STAGE_PERCENT[i] ?? STAGE_PERCENT[STAGE_PERCENT.length - 1];
-}
-
-function scopeOf(target: string): number {
-  const s = target.toLowerCase();
-  if (/all allies|^all allies$|^all$|party/.test(s)) return 1;
-  if (
-    /one ally|target ally|ally in front|ally in back|ally behind|ally in front or behind|that ally|the ally behind/.test(
-      s,
-    )
-  ) {
-    return 0.45;
-  }
-  if (/row|front|back|column/.test(s)) {
-    return /attribute|tag/.test(s) ? 0.55 : 0.7;
-  }
-  if (
-    /target attribute|matching tag|specified tag|specified attribute|same attribute|same tag/.test(
-      s,
-    )
-  ) {
-    return 0.75;
-  }
-  if (/^(self|single)$/.test(s.trim()) || /self/.test(s)) return 0;
-  return 0.75;
-}
-
-function statWeight(raw: string): { weight: number; labels: string[] } {
+function statLabels(raw: string): string[] {
   const s = raw.toLowerCase();
-  if (/basic stats|all stats/.test(s)) {
-    return { weight: 1.2, labels: ["semua stat"] };
-  }
+  if (/basic stats|all stats/.test(s)) return ["semua stat"];
   const labels: string[] = [];
-  let weight = 0;
-  const entries: [string, number, string][] = [
-    ["patk", 1, "PATK"],
-    ["matk", 1, "MATK"],
-    ["atk", 1, "ATK"],
-    ["pdef", 0.35, "PDEF"],
-    ["mdef", 0.35, "MDEF"],
-    ["def", 0.35, "DEF"],
-    ["hp", 0.45, "HP"],
-    ["spd", 0.5, "SPD"],
-    ["agi", 0.5, "SPD"],
+  const entries: [string, string][] = [
+    ["patk", "PATK"],
+    ["matk", "MATK"],
+    ["atk", "ATK"],
+    ["pdef", "PDEF"],
+    ["mdef", "MDEF"],
+    ["def", "DEF"],
+    ["hp", "HP"],
+    ["spd", "SPD"],
+    ["agi", "SPD"],
   ];
-  for (const [token, value, label] of entries) {
+  for (const [token, label] of entries) {
     if (new RegExp(`\\b${token}\\b`).test(s) && !labels.includes(label)) {
-      weight += value;
       labels.push(label);
     }
   }
-  return { weight, labels };
+  return labels;
 }
 
-type ParsedLine = {
-  value: number;
-  stage?: number;
-  stats: string[];
-  scope: number;
-  text: string;
-  weight: number;
-};
+function targetOf(text: string): string {
+  const s = text.toLowerCase();
+  if (/all allies|^allies$|party/.test(s)) return "semua ally";
+  if (/target attribute|matching tag|specified tag|specified attribute/.test(s)) {
+    return "tag/atribut tertentu";
+  }
+  if (/row|front|back|column/.test(s)) return "satu baris";
+  if (/one ally|target ally|ally in front|ally in back|ally behind|that ally/.test(s)) {
+    return "1 ally";
+  }
+  if (/self|your/.test(s)) return "diri sendiri";
+  return "—";
+}
 
-function parseLine(raw: string): ParsedLine[] {
+type Parsed = Omit<BuffDetail, "source" | "sourceName">;
+
+function parseLine(raw: string): Parsed[] {
   const normalized = (JAPANESE_LINES[raw.trim()] ?? raw).replace(
     /\{\{[^|{}]+\|([^{}]*)\}\}/g,
     (_, options: string) => {
@@ -135,21 +108,20 @@ function parseLine(raw: string): ParsedLine[] {
     .split(/<br\s*\/?>|;|\n/i)
     .map(stripTags)
     .filter(Boolean);
-  const out: ParsedLine[] = [];
+  const out: Parsed[] = [];
 
   for (const segment of segments) {
     const percent = segment.match(
       /increase\s+(.+?)\s+of\s+(.+?)\s+by\s+([\d.]+)\s*%/i,
     );
     if (percent) {
-      const stat = statWeight(percent[1]);
-      if (stat.weight > 0) {
+      const labels = statLabels(percent[1]);
+      if (labels.length > 0) {
         out.push({
+          stats: labels,
           value: Number(percent[3]),
-          stats: stat.labels,
-          scope: scopeOf(percent[2]),
+          target: targetOf(percent[2]),
           text: segment,
-          weight: stat.weight,
         });
       }
       continue;
@@ -159,14 +131,13 @@ function parseLine(raw: string): ParsedLine[] {
       /increase\s+(?:\d+\s+)?target ally\s+(.+?)\s+by\s+([\d.]+)\s*%/i,
     );
     if (targetPercent) {
-      const stat = statWeight(targetPercent[1]);
-      if (stat.weight > 0) {
+      const labels = statLabels(targetPercent[1]);
+      if (labels.length > 0) {
         out.push({
+          stats: labels,
           value: Number(targetPercent[2]),
-          stats: stat.labels,
-          scope: 0.45,
+          target: "1 ally",
           text: segment,
-          weight: stat.weight,
         });
       }
       continue;
@@ -176,16 +147,13 @@ function parseLine(raw: string): ParsedLine[] {
       /increase\s+(?:the\s+)?(.+?)\s+of\s+(.+?)\s+by\s+(\d+)\s+(?:stages?|levels?)/i,
     );
     if (stagePhrase) {
-      const stat = statWeight(stagePhrase[1]);
-      const amount = Number(stagePhrase[3]);
-      if (stat.weight > 0 && amount > 0) {
+      const labels = statLabels(stagePhrase[1]);
+      if (labels.length > 0) {
         out.push({
-          value: stagePercent(amount),
-          stage: amount,
-          stats: stat.labels,
-          scope: scopeOf(stagePhrase[2]),
+          stats: labels,
+          stage: Number(stagePhrase[3]),
+          target: targetOf(stagePhrase[2]),
           text: segment,
-          weight: stat.weight,
         });
       }
       continue;
@@ -195,16 +163,13 @@ function parseLine(raw: string): ParsedLine[] {
       /buff\s*\(\+(\d+)\)\s+([A-Za-z&\s]+?)\s+of\s+(.+)$/i,
     );
     if (stageAfter) {
-      const stat = statWeight(stageAfter[2]);
-      const amount = Number(stageAfter[1]);
-      if (stat.weight > 0 && amount > 0) {
+      const labels = statLabels(stageAfter[2]);
+      if (labels.length > 0) {
         out.push({
-          value: stagePercent(amount),
-          stage: amount,
-          stats: stat.labels,
-          scope: scopeOf(stageAfter[3]),
+          stats: labels,
+          stage: Number(stageAfter[1]),
+          target: targetOf(stageAfter[3]),
           text: segment,
-          weight: stat.weight,
         });
       }
       continue;
@@ -214,16 +179,13 @@ function parseLine(raw: string): ParsedLine[] {
       /buff\s+(?:your\s+)?([A-Za-z&\s]+?)\s*\(\+(\d+)\)\s+and\s+that\s+of\s+(.+)$/i,
     );
     if (stageAndAlly) {
-      const stat = statWeight(stageAndAlly[1]);
-      const amount = Number(stageAndAlly[2]);
-      if (stat.weight > 0 && amount > 0) {
+      const labels = statLabels(stageAndAlly[1]);
+      if (labels.length > 0) {
         out.push({
-          value: stagePercent(amount),
-          stage: amount,
-          stats: stat.labels,
-          scope: scopeOf(stageAndAlly[3]),
+          stats: labels,
+          stage: Number(stageAndAlly[2]),
+          target: targetOf(stageAndAlly[3]),
           text: segment,
-          weight: stat.weight,
         });
       }
       continue;
@@ -233,16 +195,13 @@ function parseLine(raw: string): ParsedLine[] {
       /buff\s+([A-Za-z&\s]+?)\s*\(\+(\d+)\)\s+of\s+(.+)$/i,
     );
     if (stage) {
-      const stat = statWeight(stage[1]);
-      const amount = Number(stage[2]);
-      if (stat.weight > 0 && amount > 0) {
+      const labels = statLabels(stage[1]);
+      if (labels.length > 0) {
         out.push({
-          value: stagePercent(amount),
-          stage: amount,
-          stats: stat.labels,
-          scope: scopeOf(stage[3]),
+          stats: labels,
+          stage: Number(stage[2]),
+          target: targetOf(stage[3]),
           text: segment,
-          weight: stat.weight,
         });
       }
     }
@@ -251,48 +210,22 @@ function parseLine(raw: string): ParsedLine[] {
   return out;
 }
 
-function triggerFactor(trigger: string, text: string): number {
-  let factor = 0.8;
-  if (/at all times/i.test(trigger)) factor = 1;
-  else if (/during battle|start of a battle|start of battle/i.test(trigger)) factor = 0.9;
-  else if (/when|after|each|every|combo|critical|hp|hit|ko|turn|buff/i.test(trigger)) {
-    factor = 0.7;
-  }
-  if (/chance|for each/i.test(text)) factor *= 0.8;
-  return factor;
-}
-
-function addContribution(
-  list: BuffContribution[],
-  parsed: ParsedLine,
-  source: BuffSource,
-  sourceName: string,
-  factor: number,
-) {
-  if (!parsed.scope || parsed.value <= 0) return;
-  const { weight, ...rest } = parsed;
-  list.push({
-    ...rest,
-    source,
-    sourceName,
-    score: parsed.value * parsed.scope * factor * weight,
-  });
-}
-
-function mergeTraining(list: BuffContribution[]): BuffContribution[] {
-  const best = new Map<string, BuffContribution>();
-  const out: BuffContribution[] = [];
-  for (const item of list) {
+function dedupeTraining(details: BuffDetail[]): BuffDetail[] {
+  const best = new Map<string, BuffDetail>();
+  const out: BuffDetail[] = [];
+  for (const item of details) {
     if (item.source !== "training") {
       out.push(item);
       continue;
     }
-    const key = `${item.sourceName}|${[...item.stats].sort().join("+")}`;
+    const key = `${item.sourceName}|${[...item.stats].sort().join("+")}|${item.target}`;
     const prev = best.get(key);
+    const rank = (item.stage ?? 0) * 1000 + (item.value ?? 0);
+    const prevRank = prev ? (prev.stage ?? 0) * 1000 + (prev.value ?? 0) : -1;
     if (!prev) {
       best.set(key, item);
       out.push(item);
-    } else if (item.score > prev.score) {
+    } else if (rank > prevRank) {
       Object.assign(prev, item);
     }
   }
@@ -312,13 +245,18 @@ export function getBufferEntries(): BufferEntry[] {
     const character = byHero.get(heroId);
     if (!character) continue;
     const overlay = kitText.allies?.[heroId] ?? {};
-    const contributions: BuffContribution[] = [];
+    const details: BuffDetail[] = [];
 
     if (ally.leader) {
       const leader = { ...ally.leader, ...(overlay.leader ?? {}) };
       for (const line of Object.values((leader.lines ?? {}) as Any)) {
         for (const parsed of parseLine(lineText(line))) {
-          addContribution(contributions, parsed, "leader", "Leader", 1);
+          details.push({
+            ...parsed,
+            source: "leader",
+            sourceName: "Leader",
+            trigger: String(leader.trigger ?? ""),
+          });
         }
       }
     }
@@ -337,26 +275,22 @@ export function getBufferEntries(): BufferEntry[] {
         const rawStats = Array.isArray(row.stat)
           ? Object.values(row.stat)
           : [row.stat];
-        const stat = statWeight(rawStats.join(" "));
-        const stage = Math.max(
-          ...Object.values((row.v ?? {}) as Any).map(
-            (v) => Number(String(v).replace("%", "")) || 0,
-          ),
-        );
-        const target = String(skill.target ?? "");
-        const scope = target ? scopeOf(target) : 0.45;
-        if (stat.weight > 0 && stage > 0 && scope > 0) {
-          contributions.push({
-            source: "skill",
-            sourceName: skillName,
-            score: stagePercent(stage) * scope * stat.weight,
-            value: stagePercent(stage),
-            stage,
-            stats: stat.labels,
-            scope,
-            text: `${skillName}: ${stat.labels.join(", ")} +${stage} stage`,
-          });
-        }
+        const labels = statLabels(rawStats.join(" "));
+        const values = Object.values((row.v ?? {}) as Any)
+          .map((v) => Number(String(v).replace("%", "")))
+          .filter((v) => Number.isFinite(v));
+        const stage = values.length > 0 ? Math.max(...values) : 0;
+        if (labels.length === 0 || stage <= 0) continue;
+        details.push({
+          source: "skill",
+          sourceName: skillName,
+          stats: labels,
+          stage,
+          stages: values.length > 1 ? values : undefined,
+          target: String(skill.target || "—"),
+          uses: skill.uses ? String(skill.uses) : undefined,
+          text: `${labels.join(" & ")} +${stage} stage`,
+        });
       }
     }
 
@@ -367,33 +301,29 @@ export function getBufferEntries(): BufferEntry[] {
         const text = lineText(line);
         if (!/ally|allies|party|tag|attribute/i.test(text)) continue;
         for (const parsed of parseLine(text)) {
-          addContribution(
-            contributions,
-            parsed,
-            "trait",
-            traitName,
-            triggerFactor(String(trait.trigger ?? ""), parsed.text),
-          );
+          details.push({
+            ...parsed,
+            source: "trait",
+            sourceName: traitName,
+            trigger: String(trait.trigger ?? ""),
+          });
         }
       }
 
       if (trait.attached) {
         const attachedName = stripTags(
-          overlay.trait?.attached?.name ??
-            trait.attached.name ??
-            "Trait tambahan",
+          overlay.trait?.attached?.name ?? trait.attached.name ?? "Trait tambahan",
         );
         for (const line of Object.values((trait.attached.lines ?? {}) as Any)) {
           const text = lineText(line);
           if (!/ally|allies|party|tag|attribute/i.test(text)) continue;
           for (const parsed of parseLine(text)) {
-            addContribution(
-              contributions,
-              parsed,
-              "trait",
-              attachedName,
-              triggerFactor(String(trait.attached.trigger ?? ""), parsed.text),
-            );
+            details.push({
+              ...parsed,
+              source: "trait",
+              sourceName: attachedName,
+              trigger: String(trait.attached.trigger ?? ""),
+            });
           }
         }
       }
@@ -416,30 +346,23 @@ export function getBufferEntries(): BufferEntry[] {
             continue;
           }
           for (const parsed of parseLine(text)) {
-            addContribution(
-              contributions,
-              parsed,
-              "training",
-              stripTags(panel.n ?? "Talenta"),
-              0.6,
-            );
+            details.push({
+              ...parsed,
+              source: "training",
+              sourceName: stripTags(panel.n ?? "Talenta"),
+              trigger: effect.match(/\[([^\]]+)\]/)?.[1] ?? "",
+            });
           }
         }
       }
     }
 
-    const merged = mergeTraining(contributions);
-    const total = merged.reduce((sum, item) => sum + item.score, 0);
-    if (total <= 0) continue;
-    entries.push({
-      character,
-      heroId,
-      score: Math.round(total * 10) / 10,
-      contributions: merged.sort((a, b) => b.score - a.score),
-    });
+    const merged = dedupeTraining(details);
+    if (merged.length === 0) continue;
+    entries.push({ character, heroId, details: merged });
   }
 
-  return entries.sort((a, b) => b.score - a.score);
+  return entries.sort((a, b) => a.character.name.localeCompare(b.character.name));
 }
 
 export const BUFFER_SOURCES: { key: BuffSource | "all"; label: string }[] = [
@@ -449,13 +372,3 @@ export const BUFFER_SOURCES: { key: BuffSource | "all"; label: string }[] = [
   { key: "trait", label: "Trait" },
   { key: "training", label: "Talenta" },
 ];
-
-export function contributionScore(
-  entry: BufferEntry,
-  source: BuffSource | "all",
-): number {
-  if (source === "all") return entry.score;
-  return entry.contributions
-    .filter((item) => item.source === source)
-    .reduce((sum, item) => sum + item.score, 0);
-}

@@ -18,7 +18,7 @@ export type DamageVariance = {
   exact: boolean;
 };
 
-export const ESTIMATED_VARIANCE: DamageVariance = { min: 90, max: 110, exact: false };
+export const ESTIMATED_VARIANCE: DamageVariance = { min: 95, max: 105, exact: false };
 
 export type SkillDamage = {
   name: string;

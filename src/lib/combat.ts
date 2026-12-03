@@ -117,7 +117,7 @@ export function computeCombat({
   const rows: CombatRow[] = skills.map((s) => {
     const base = s.kind === "physical" ? atk : matk;
     const raw = base * (s.power / 100) * multFor(s.kind);
-    const variance = s.variance ?? { min: 90, max: 110, exact: false };
+    const variance = s.variance ?? { min: 95, max: 105, exact: false };
     return {
       ...s,
       base,

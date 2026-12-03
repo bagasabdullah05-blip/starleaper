@@ -28,10 +28,10 @@ const FEATURES = [
     desc: "Bandingkan potensi damage maksimal semua karakter, fisik vs sihir.",
   },
   {
-    href: "/tier",
-    icon: "🏅",
-    title: "Tier List Buffer",
-    desc: "Lihat tingkatan unit buffer dari leader skill, skill Dukungan, trait, dan talenta.",
+    href: "/buffer",
+    icon: "🧪",
+    title: "Data Buffer",
+    desc: "Lihat efek buff ke ally dari leader skill, skill Dukungan, trait, dan talenta — tanpa skor.",
   },
   {
     href: "/banding",

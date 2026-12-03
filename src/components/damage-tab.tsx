@@ -331,12 +331,12 @@ export function DamageTab({
       <p className="text-[10px] leading-relaxed text-zinc-600">
         Damage dibagi dalam rentang min–maks karena hasil hit tidak pernah fixed. Skill dengan
         varians resmi di datamine memakai rentang aslinya (mis. Gamble 25–175%, Mischief
-        50–150%); skill lain memakai rentang perkiraan 90–110% sampai angka resminya diketahui.
-        Angka rata-rata = ATK efektif × Power skill × buff manual × pasif tercentang × aturan
-        kelemahan +50% (resisten −25% belum dihitung). Bintang mengikuti Limit Break: trait Lv 2
-        di ★1, Special Lv 2 di ★3, Special Lv 3 di ★5, dan stat dasar +10% di ★4 serta ★6. Rank
-        training mengikuti panel yang kamu tandai. Formula resmi ATK vs DEF musuh tidak
-        dipublikasikan, jadi rentang ini adalah{" "}
+        50–150%); skill lain memakai rentang perkiraan komunitas 95–105% (kalkulator damage
+        gamesimu.jp), bukan angka resmi. Angka rata-rata = ATK efektif × Power skill × buff
+        manual × pasif tercentang × aturan kelemahan +50% (resisten −25% belum dihitung).
+        Bintang mengikuti Limit Break: trait Lv 2 di ★1, Special Lv 2 di ★3, Special Lv 3 di
+        ★5, dan stat dasar +10% di ★4 serta ★6. Rank training mengikuti panel yang kamu tandai.
+        Formula resmi ATK vs DEF musuh tidak dipublikasikan, jadi rentang ini adalah{" "}
         <span className="text-zinc-400">potensi damage</span>, bukan hasil hit final.
       </p>
     </div>

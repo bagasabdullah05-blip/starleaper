@@ -29,8 +29,8 @@ Buka http://localhost:3001 — dev server juga bisa diakses dari HP di jaringan 
   simpan build terstruktur
 - `/damage` ranking potensi damage maksimal seluruh karakter (fisik/sihir/terbaik), dengan
   rentang min–maks dari varians damage
-- `/tier` tier list buffer: peringkat unit dari leader skill, skill Dukungan, trait, dan
-  pasif talenta yang menambah stat ally (S–D, filter per sumber buff)
+- `/buffer` data buffer: daftar mentah efek leader skill, skill Dukungan, trait, dan pasif
+  talenta yang menambah stat ally (tanpa skor/tier, filter per sumber buff)
 - `/banding` pembanding build buatan sendiri (level, bintang, talenta, gear, pasif, damage,
   tabel buff & pasif: buff ATK/damage manual, WEAK, total bonus, pasif aktif)
 
@@ -45,9 +45,10 @@ ditambahkan ke `/banding` untuk dibandingkan (tersimpan di localStorage perangka
 
 Damage ditampilkan sebagai rentang min–maks, bukan angka fixed. Skill yang variansnya tertulis
 di datamine memakai rentang resmi (mis. Gamble 25–175%, Mischief 50–150%); skill lain memakai
-perkiraan 90–110% sampai angka resminya diketahui. Tab Damage punya tombol simulasi roll untuk
-melihat contoh hasil dalam rentang tersebut. Formula resmi ATK vs DEF musuh belum
-dipublikasikan, jadi semua angka adalah potensi damage, bukan hasil hit final.
+perkiraan komunitas 95–105% dari kalkulator damage gamesimu.jp, bukan angka resmi. Tab Damage
+punya tombol simulasi roll untuk melihat contoh hasil dalam rentang tersebut. Formula resmi ATK
+vs DEF musuh belum dipublikasikan, jadi semua angka adalah potensi damage, bukan hasil hit
+final.
 
 ## Data
 
