@@ -1,36 +1,89 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Star Leap Hub
 
-## Getting Started
+Situs komunitas share **ID pemain** & **build karakter** untuk Suikoden STAR LEAP (Bahasa Indonesia, mobile-first).
 
-First, run the development server:
+## Menjalankan
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Folder ini mengandung `&` sehingga `npm run` bermasalah di Windows. Pakai peluncur:
+
+```cmd
+dev.cmd
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+atau manual:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```cmd
+node "node_modules\next\dist\bin\next" dev --port 3001
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Buka http://localhost:3001 — dev server juga bisa diakses dari HP di jaringan yang sama
+(alamat Network tampil di log saat server jalan).
 
-## Learn More
+## Isi
 
-To learn more about Next.js, take a look at the following resources:
+- `/` beranda
+- `/id` direktori ID pemain (tambah, cari, salin ID)
+- `/build` grid 172 karakter (filter rarity/role, pencarian)
+- `/build/[karakter]` sheet interaktif: Profil (stat), Kit, **Damage** (simulasi buff + kelemahan),
+  Talenta (25 panel, klik untuk tandai), Perlengkapan (senjata + 4 slot zirah, geser grade),
+  simpan build terstruktur
+- `/damage` ranking potensi damage maksimal seluruh karakter (fisik/sihir/terbaik), dengan
+  rentang min–maks dari varians damage
+- `/tier` tier list buffer: peringkat unit dari leader skill, skill Dukungan, trait, dan
+  pasif talenta yang menambah stat ally (S–D, filter per sumber buff)
+- `/banding` pembanding build buatan sendiri (level, bintang, talenta, gear, pasif, damage,
+  tabel buff & pasif: buff ATK/damage manual, WEAK, total bonus, pasif aktif)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Bintang / Limit Break
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Nilai pasif mengikuti bintang yang dipilih: trait naik ke Lv 2 di ★1, Special/Ougi naik ke
+Lv 2 di ★3 dan Lv 3 di ★5, serta stat dasar +10% di ★4 dan +10% lagi di ★6. Panel training
+mengikuti rank yang sudah ditandai di pohon talenta. Build yang sedang disusun bisa
+ditambahkan ke `/banding` untuk dibandingkan (tersimpan di localStorage perangkat).
 
-## Deploy on Vercel
+### Varians damage
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Damage ditampilkan sebagai rentang min–maks, bukan angka fixed. Skill yang variansnya tertulis
+di datamine memakai rentang resmi (mis. Gamble 25–175%, Mischief 50–150%); skill lain memakai
+perkiraan 90–110% sampai angka resminya diketahui. Tab Damage punya tombol simulasi roll untuk
+melihat contoh hasil dalam rentang tersebut. Formula resmi ATK vs DEF musuh belum
+dipublikasikan, jadi semua angka adalah potensi damage, bukan hasil hit final.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Data
+
+- Roster: `src/data/characters.json` — dari Cargo API Gensopedia (CC BY-NC-SA 4.0)
+- Datamine: `src/data/game/*.json` — hasil konversi modul Lua Gensopedia
+  (kit, pohon talenta, stat, senjata, zirah, ensiklopedia) lewat `scripts/convert-lua.mjs`
+- Penghubung roster ↔ id datamine: `scripts/link-roster.mjs` → `src/data/game/roster-links.json`
+  (171/172 terhubung; varian "Hero: Village Chief's Son" belum ada di datamine)
+- Submit ID, build, akun, dan koleksi tersimpan di **Supabase** (`supabase/schema.sql`)
+- Tanpa kredensial Supabase, aplikasi otomatis memakai file lokal (`data/`)
+
+## Deploy (Netlify)
+
+Situs: https://starleap-hub.netlify.app
+
+Environment yang wajib di Netlify:
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+
+### Catatan Windows
+Plugin `@netlify/plugin-nextjs` memakai `rename()` folder `.next` yang gagal di Windows.
+Dua penyesuaian sudah dipasang:
+1. `netlify.toml` build memindahkan `.next` → `publish-next` (`scripts/prepare-publish.mjs`)
+2. Plugin di cache `.netlify/plugins` dipatch `scripts/patch-netlify-plugin.mjs` (rename → copy)
+
+Jika Netlify CLI mengunduh ulang plugin versi baru, jalankan dulu:
+
+```cmd
+node scripts/patch-netlify-plugin.mjs
+node node_modules\netlify-cli\bin\run.js deploy --build --prod
+```
+
+Alternatif paling stabil: hubungkan repo GitHub ke Netlify agar build berjalan di Linux.
+
+
+## Kredit
+
+Data karakter & datamine bersumber dari Gensopedia STAR LEAP (gensopedia.org),
+CC BY-NC-SA 4.0. Situs komunitas tidak resmi, tidak berafiliasi dengan Konami.

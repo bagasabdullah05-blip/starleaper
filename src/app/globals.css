@@ -1,26 +1,149 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #090b11;
+  --foreground: #e9ecf3;
+  --card: #11151f;
+  --card-2: #161b27;
+  --border: #232b3b;
+  --accent: #e0b15c;
+  --accent-strong: #f5cb7a;
+  --accent-dim: rgba(224, 177, 92, 0.14);
+  --muted: #8b93a7;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-2: var(--card-2);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-muted: var(--muted);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(1100px 520px at 85% -120px, rgba(224, 177, 92, 0.1), transparent 60%),
+    radial-gradient(900px 480px at -140px 40px, rgba(74, 120, 255, 0.07), transparent 55%),
+    var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(224, 177, 92, 0.35);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a3244 transparent;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-border bg-card/80;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 14px 40px -28px rgba(0, 0, 0, 0.9);
+    backdrop-filter: blur(8px);
+  }
+
+  .card-hover {
+    transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+  }
+  .card-hover:hover {
+    border-color: rgba(224, 177, 92, 0.45);
+    transform: translateY(-2px);
+    box-shadow: 0 20px 44px -26px rgba(224, 177, 92, 0.25);
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-black transition disabled:cursor-not-allowed disabled:opacity-50;
+    background: linear-gradient(180deg, var(--accent-strong), var(--accent));
+    box-shadow: 0 8px 22px -12px rgba(224, 177, 92, 0.65);
+  }
+  .btn-primary:hover {
+    filter: brightness(1.06);
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-transparent px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:border-zinc-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-soft {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl border border-accent/30 px-4 py-2 text-sm font-semibold text-accent transition disabled:cursor-not-allowed disabled:opacity-50;
+    background: var(--accent-dim);
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs transition;
+  }
+  .chip-off {
+    @apply border-border text-zinc-400 hover:border-zinc-500 hover:text-foreground;
+  }
+  .chip-on {
+    @apply border-accent/60 text-accent;
+    background: var(--accent-dim);
+  }
+
+  .field {
+    @apply w-full rounded-xl border border-border bg-[#0c1018] px-3 py-2 text-sm text-foreground outline-none transition placeholder:text-zinc-600;
+  }
+  .field:focus {
+    border-color: rgba(224, 177, 92, 0.6);
+    box-shadow: 0 0 0 3px rgba(224, 177, 92, 0.12);
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none;
+  }
+
+  .section-title {
+    @apply flex items-center gap-2 text-base font-semibold tracking-tight;
+  }
+  .section-title::before {
+    content: "";
+    @apply h-4 w-1 rounded-full;
+    background: linear-gradient(180deg, var(--accent-strong), transparent);
+  }
+
+  .kbd {
+    @apply rounded-md border border-border bg-[#0c1018] px-1.5 py-0.5 font-mono text-[11px] text-accent;
+  }
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent) var(--fill, 0%), #2a3244 var(--fill, 0%));
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff6e6;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 4px rgba(224, 177, 92, 0.15);
+  cursor: pointer;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff6e6;
+  border: 2px solid var(--accent);
+  cursor: pointer;
 }
